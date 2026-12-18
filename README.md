@@ -2,7 +2,7 @@
 
 # Schedlane
 
-### Multi-organization appointment scheduling, built for correctness under real booking constraints.
+Schedlane is a full-stack appointment scheduling platform for organizations to manage services, staff, availability, and customer bookings. It is built to prevent double bookings, enforce tenant isolation, and reliably process booking events.
 
 [![CI](https://github.com/MhmdRayanm7/schedlane/actions/workflows/ci.yml/badge.svg)](https://github.com/MhmdRayanm7/schedlane/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/MhmdRayanm7/schedlane?display_name=tag)](https://github.com/MhmdRayanm7/schedlane/releases/tag/v1.0.0)
@@ -15,39 +15,54 @@
 **[Public Booking Demo](https://schedlane.pages.dev/book/demo-barbers)** ·
 **[v1.0.0 Release](https://github.com/MhmdRayanm7/schedlane/releases/tag/v1.0.0)**
 
+[![Public booking interface](docs/screenshots/public-booking.jpg)](https://schedlane.pages.dev/book/demo-barbers)
+
+[Motivation](#motivation) · [Quick Start](#quick-start) · [Usage](#usage) · [Architecture](#system-architecture) · [Contributing](#contributing)
+
 </div>
 
-Schedlane is a full-stack appointment scheduling platform for organizations that manage services, staff/resources, availability, and customer bookings.
+---
 
-The project is intentionally backend-centric. Its main engineering focus is not simply displaying a calendar — it is preserving booking correctness when availability rules, concurrent requests, tenant boundaries, lifecycle changes, background jobs, and external delivery systems all interact.
+## Motivation
 
-Schedlane V1 is deployed end to end with a React web application, Fastify API, PostgreSQL persistence, RabbitMQ-based background processing, transactional email, CI, Docker-backed integration tests, and production infrastructure across Cloudflare Pages, Northflank, CloudAMQP, and Resend.
-
-> **Demo**
->
-> **Schedlane Demo Barbers** is a public product demo with configured services, resources, pricing, working hours, and live booking availability. Demo appointments are illustrative and admin access remains private.
+I built Schedlane because appointment scheduling is more than showing a calendar. Two customers can select the same slot at the same time, staff can change their availability, and multiple organizations need to manage their own schedules without exposing each other's data. I wanted to build a system that handles these conflicts correctly at the backend and database level, while keeping booking simple for the customer.
 
 ---
 
-## Why Schedlane
+## Quick Start
 
-Appointment scheduling looks simple until multiple rules must remain true at the same time:
+**Try Schedlane in your browser — no installation required.**
 
-- customers should only see valid slots;
-- a slot must still be valid when the booking is committed;
-- two concurrent requests must never create overlapping confirmed bookings;
-- service changes must not rewrite historical bookings;
-- each organization must remain isolated from every other tenant;
-- role permissions must be enforced by the API, not only hidden in the UI;
-- booking events and email delivery must survive retries and process failures.
+1. Open the [public booking demo](https://schedlane.pages.dev/book/demo-barbers).
+2. Select a service, resource, and date to explore live appointment availability.
+3. Choose an available time to preview the booking flow. Use the local development environment for test bookings and administrative workflows.
 
-Schedlane was designed around those constraints.
+The **Schedlane Demo Barbers** organization is configured with services, resources, pricing, working hours, and booking policies. Demo appointments are illustrative; administrative access remains private.
 
-The result is a scheduling system where the database, application layer, and worker processes cooperate to preserve a small set of explicit invariants instead of relying on optimistic UI behavior.
+To run the entire platform on your machine, follow the [local setup instructions](#contributing).
 
 ---
 
-## Core capabilities
+## Usage
+
+Schedlane supports three distinct workflows:
+
+| Who | What they can do |
+| --- | --- |
+| **Customer (guest)** | Open a public booking link, select a service/resource and time, submit booking details, and manage the appointment through a secure guest link. |
+| **Organization team** | Configure services, schedules and resources; manage appointments and team access according to role permissions. |
+| **Platform Admin** | Review organization requests, provision workspaces, and control publication and organization lifecycle. |
+
+### Example workflows
+
+- **A customer books an appointment:** choose a service and resource, pick a date, select an available slot, and submit the guest details. The API rechecks availability at confirmation.
+- **A manager adjusts availability:** configure weekly hours, add a date override or time block, and inspect the resulting availability on the public booking page.
+- **An organization shares a targeted booking link:** create a link restricted to a service, resource, or both; revoke it when it is no longer needed.
+- **A staff member manages the day:** inspect the calendar, create a manual appointment, reschedule or cancel an existing one, or record a no-show when permitted.
+
+For authenticated workflows, start the local environment and run `pnpm dev:info` to discover the seeded accounts, roles, and demo URLs.
+
+### Core capabilities
 
 | Area | Capabilities |
 | --- | --- |
@@ -63,9 +78,8 @@ The result is a scheduling system where the database, application layer, and wor
 | **Platform administration** | Organization request review, publication readiness, organization lifecycle management, and platform-level access control. |
 | **Transactional email** | Verification, organization workflow, booking lifecycle, and 24-hour reminder email paths. |
 
----
 
-## Product flow
+### Product flow
 
 A slot should not be treated as valid merely because it appeared on screen.
 
@@ -104,9 +118,8 @@ Availability is derived from:
 
 This keeps slot generation and booking correctness inside the same scheduling model.
 
----
 
-## Organization lifecycle
+### Organization lifecycle
 
 Schedlane separates organization ownership from platform governance.
 
@@ -131,6 +144,75 @@ flowchart LR
 
 Publication readiness is evaluated from the organization's actual configuration rather than being treated as an isolated UI toggle.
 
+
+### Frontend experience
+
+The web application includes both public and authenticated product surfaces.
+
+#### Public experience
+
+- organization booking page;
+- service selection;
+- resource selection;
+- date and slot selection;
+- guest details;
+- booking confirmation;
+- guest booking management.
+
+#### Organization workspace
+
+- day/week booking views;
+- booking detail inspection;
+- manual booking;
+- services management;
+- resources management;
+- weekly hours;
+- date overrides;
+- booking settings;
+- shareable booking links;
+- organization/team workflows.
+
+#### Platform administration
+
+- organization request review;
+- organization directory;
+- publication readiness;
+- lifecycle controls.
+
+The UI supports **Light**, **Dark**, and **System** theme modes and responsive desktop/mobile layouts.
+
+---
+
+## Screenshots
+
+| Admin bookings · Light | Admin bookings · Dark |
+| --- | --- |
+| ![Admin bookings in Light mode](docs/screenshots/admin-bookings-light.jpg) | ![Admin bookings in Dark mode](docs/screenshots/admin-bookings-dark.jpg) |
+
+| Services | Platform Admin |
+| --- | --- |
+| ![Services management](docs/screenshots/services.jpg) | ![Platform organization directory](docs/screenshots/platform-admin.jpg) |
+
+---
+
+## Tech stack
+
+| Layer | Technology | Purpose |
+| --- | --- | --- |
+| **Web** | React 19, Vite 8, React Router 8 | SPA and routing |
+| **Client data** | TanStack Query | Server-state fetching, caching, and mutations |
+| **UI** | Radix UI, Lucide, CSS Modules | Accessible primitives, icons, and styling |
+| **API** | Node.js 24, TypeScript 7, Fastify 5 | HTTP API and application orchestration |
+| **Validation** | TypeBox + Fastify type provider | Runtime schemas and typed routes |
+| **Authentication** | Better Auth | Sessions, email/password auth, verification |
+| **Time** | Luxon | Scheduling timezone and local-date handling |
+| **Database** | PostgreSQL 18 + Kysely | Persistence, transactions, constraints, typed SQL |
+| **Messaging** | RabbitMQ + amqplib | Durable asynchronous delivery |
+| **Email** | Resend | Transactional email |
+| **Testing** | Vitest + Testcontainers | Unit and PostgreSQL/RabbitMQ integration tests |
+| **Tooling** | pnpm, Turborepo, Biome | Workspace management, orchestration, code quality |
+| **Deployment** | Cloudflare Pages, Northflank, CloudAMQP | Production hosting and infrastructure |
+
 ---
 
 ## System architecture
@@ -140,6 +222,26 @@ Schedlane is a pnpm/Turborepo monorepo with three runtime applications:
 - **Web** — React + Vite SPA
 - **API** — Fastify + TypeScript application/API
 - **Worker** — asynchronous event processing, reminders, and email delivery
+
+Schedlane V1 is deployed end to end with a React web application, Fastify API, PostgreSQL persistence, RabbitMQ-based background processing, transactional email, CI, Docker-backed integration tests, and production infrastructure across Cloudflare Pages, Northflank, CloudAMQP, and Resend.
+
+### Engineering guarantees
+
+Appointment scheduling looks simple until multiple rules must remain true at the same time:
+
+- customers should only see valid slots;
+- a slot must still be valid when the booking is committed;
+- two concurrent requests must never create overlapping confirmed bookings;
+- service changes must not rewrite historical bookings;
+- each organization must remain isolated from every other tenant;
+- role permissions must be enforced by the API, not only hidden in the UI;
+- booking events and email delivery must survive retries and process failures.
+
+Schedlane was designed around those constraints.
+
+The result is a scheduling system where the database, application layer, and worker processes cooperate to preserve a small set of explicit invariants instead of relying on optimistic UI behavior.
+
+### Runtime architecture
 
 The architecture below describes the runtime system rather than mirroring the repository's internal file tree.
 
@@ -360,77 +462,9 @@ Guest phone normalization and validation are aligned with the same Israel-focuse
 
 ---
 
-## Frontend experience
+## Contributing
 
-The web application includes both public and authenticated product surfaces.
-
-### Public experience
-
-- organization booking page;
-- service selection;
-- resource selection;
-- date and slot selection;
-- guest details;
-- booking confirmation;
-- guest booking management.
-
-### Organization workspace
-
-- day/week booking views;
-- booking detail inspection;
-- manual booking;
-- services management;
-- resources management;
-- weekly hours;
-- date overrides;
-- booking settings;
-- shareable booking links;
-- organization/team workflows.
-
-### Platform administration
-
-- organization request review;
-- organization directory;
-- publication readiness;
-- lifecycle controls.
-
-The UI supports **Light**, **Dark**, and **System** theme modes and responsive desktop/mobile layouts.
-
----
-
-## Screenshots
-
-| Admin bookings · Light | Admin bookings · Dark |
-| --- | --- |
-| ![Admin bookings in Light mode](docs/screenshots/admin-bookings-light.jpg) | ![Admin bookings in Dark mode](docs/screenshots/admin-bookings-dark.jpg) |
-
-| Public booking | Services | Platform Admin |
-| --- | --- | --- |
-| ![Public booking](docs/screenshots/public-booking.jpg) | ![Services management](docs/screenshots/services.jpg) | ![Platform organization directory](docs/screenshots/platform-admin.jpg) |
-
----
-
-## Tech stack
-
-| Layer | Technology | Purpose |
-| --- | --- | --- |
-| **Web** | React 19, Vite 8, React Router 8 | SPA and routing |
-| **Client data** | TanStack Query | Server-state fetching, caching, and mutations |
-| **UI** | Radix UI, Lucide, CSS Modules | Accessible primitives, icons, and styling |
-| **API** | Node.js 24, TypeScript 7, Fastify 5 | HTTP API and application orchestration |
-| **Validation** | TypeBox + Fastify type provider | Runtime schemas and typed routes |
-| **Authentication** | Better Auth | Sessions, email/password auth, verification |
-| **Time** | Luxon | Scheduling timezone and local-date handling |
-| **Database** | PostgreSQL 18 + Kysely | Persistence, transactions, constraints, typed SQL |
-| **Messaging** | RabbitMQ + amqplib | Durable asynchronous delivery |
-| **Email** | Resend | Transactional email |
-| **Testing** | Vitest + Testcontainers | Unit and PostgreSQL/RabbitMQ integration tests |
-| **Tooling** | pnpm, Turborepo, Biome | Workspace management, orchestration, code quality |
-| **Deployment** | Cloudflare Pages, Northflank, CloudAMQP | Production hosting and infrastructure |
-
----
-
-## Local development
+You can run the complete platform locally, explore the seeded organizations and roles, and test booking and background processing without production credentials or paid services. The example configuration uses console email delivery for local development.
 
 ### Prerequisites
 
@@ -438,7 +472,7 @@ The UI supports **Light**, **Dark**, and **System** theme modes and responsive d
 - pnpm 11.24.0
 - Docker Desktop or another Docker Engine with Compose
 
-Enable Corepack:
+Start Docker, then enable Corepack:
 
 ```sh
 corepack enable
@@ -484,6 +518,8 @@ Use:
 
 ### Reset and seed the development environment
 
+**Warning:** This command recreates the local Compose volumes and deletes existing local development data. Never run it against production.
+
 ```sh
 pnpm dev:reset
 ```
@@ -508,15 +544,14 @@ pnpm dev
 | API | http://localhost:3000 |
 | RabbitMQ Management | http://localhost:15672 |
 
-To print fixture users, organization states, roles, demo URLs, and guest-management links:
+Open the Web URL above. In a second terminal, print fixture users, organization states, roles, demo URLs, and guest-management links:
 
 ```sh
 pnpm dev:info
 ```
 
----
 
-## Quality gate
+### Quality gate
 
 Schedlane's release checks cover the entire monorepo:
 
@@ -540,6 +575,16 @@ pnpm --filter @schedlane/api db:migrate
 API and Worker integration tests use Testcontainers with disposable PostgreSQL and RabbitMQ instances.
 
 GitHub Actions runs the V1 quality gate on pushes and pull requests to `main`.
+
+
+### Submit a change
+
+1. Fork the repository and create a descriptive branch from `main`.
+2. Make focused changes and add or update tests for the affected behavior.
+3. Run the quality gate above with Docker running.
+4. Open a pull request against `main`, explaining what changed and how it was verified. Include screenshots for UI changes when useful.
+
+For bugs and feature suggestions, use [GitHub Issues](https://github.com/MhmdRayanm7/schedlane/issues). Never include credentials, real customer data, or guest management tokens in issues or pull requests.
 
 ---
 
@@ -602,9 +647,15 @@ The release represents the first complete production milestone for the project: 
 
 ---
 
+## License
+
+Schedlane is available under the [MIT License](LICENSE).
+
+---
+
 <div align="center">
 
-### Built around scheduling correctness, tenant safety, and reliable delivery.
+**Built around scheduling correctness, tenant safety, and reliable delivery.**
 
 **[Live App](https://schedlane.pages.dev)** ·
 **[Booking Demo](https://schedlane.pages.dev/book/demo-barbers)** ·
