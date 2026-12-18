@@ -295,7 +295,11 @@ describe("Manual Booking HTTP workflow", () => {
     const options = await app.inject({
       method: "GET",
       url: `/api/organizations/${f.organization.id}/bookings/manual-options?${new URLSearchParams(
-        { resourceId: f.resource.id, serviceId: f.service.id, date: manualDate },
+        {
+          resourceId: f.resource.id,
+          serviceId: f.service.id,
+          date: manualDate,
+        },
       )}`,
       headers: { "x-test-user": f.actor.id },
     });
