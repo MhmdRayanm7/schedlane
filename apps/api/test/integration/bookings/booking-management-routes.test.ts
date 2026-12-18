@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import Fastify from "fastify";
+import { DateTime } from "luxon";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { db } from "../../../src/db.js";
 import type { MembershipRole } from "../../../src/db-types.js";
@@ -245,6 +246,13 @@ describe("Booking management HTTP reads", () => {
 });
 
 describe("Manual Booking HTTP workflow", () => {
+  // Use next Monday in the organization timezone so these slots stay bookable.
+  const manualDate = DateTime.now()
+    .setZone("Asia/Jerusalem")
+    .plus({ weeks: 1 })
+    .startOf("week")
+    .toFormat("yyyy-MM-dd");
+
   async function configureManualBooking(
     f: Awaited<ReturnType<typeof fixture>>,
   ) {
@@ -287,7 +295,7 @@ describe("Manual Booking HTTP workflow", () => {
     const options = await app.inject({
       method: "GET",
       url: `/api/organizations/${f.organization.id}/bookings/manual-options?${new URLSearchParams(
-        { resourceId: f.resource.id, serviceId: f.service.id, date: fromDate },
+        { resourceId: f.resource.id, serviceId: f.service.id, date: manualDate },
       )}`,
       headers: { "x-test-user": f.actor.id },
     });
@@ -303,7 +311,7 @@ describe("Manual Booking HTTP workflow", () => {
       payload: {
         resourceId: f.resource.id,
         serviceId: f.service.id,
-        date: fromDate,
+        date: manualDate,
         startMinute: 540,
         guestEmail: "manual@example.test",
       },
@@ -324,7 +332,7 @@ describe("Manual Booking HTTP workflow", () => {
     const payload = {
       resourceId: f.resource.id,
       serviceId: f.service.id,
-      date: fromDate,
+      date: manualDate,
       startMinute: 540,
     };
     const first = await app.inject({

@@ -21,6 +21,7 @@ import {
 } from "../../helpers/factories.js";
 
 const date = "2026-10-05";
+const fixtureNow = new Date("2026-10-01T00:00:00.000Z");
 
 type FixtureOptions = {
   role?: MembershipRole;
@@ -85,7 +86,7 @@ async function fixture({
     service,
     input,
     create: (overrides: Partial<CreateManualBookingInput> = {}) =>
-      createManualBooking({ ...input, ...overrides }),
+      createManualBooking({ ...input, ...overrides }, fixtureNow),
   };
 }
 
@@ -133,7 +134,7 @@ describe("Transactional manual Booking creation", () => {
     const f = await fixture();
     await makeReady(f);
     const { guestName: _guestName, ...input } = f.input;
-    const result = await createManualBooking(input);
+    const result = await createManualBooking(input, fixtureNow);
     expect(result).toMatchObject({
       ok: true,
       booking: {
