@@ -243,39 +243,11 @@ The result is a scheduling system where the database, application layer, and wor
 
 ### Runtime architecture
 
-The architecture below describes the runtime system rather than mirroring the repository's internal file tree.
+[![Schedlane runtime architecture: customer, frontend, API, PostgreSQL, RabbitMQ, Worker and email](docs/architecture/overview.png)](docs/architecture.md)
 
-```mermaid
-flowchart TB
-  Browser[Browser]
+The synchronous booking request commits the booking and outbox event together in PostgreSQL. The background Worker then publishes and consumes events through RabbitMQ, with retry and dead-letter handling.
 
-  subgraph Cloudflare[Cloudflare Pages]
-    Web[React + Vite SPA]
-    Proxy["/api/* proxy"]
-  end
-
-  subgraph Northflank[Northflank]
-    API[Fastify API]
-    Worker[Background Worker]
-    DB[(Private PostgreSQL)]
-  end
-
-  MQ[(CloudAMQP RabbitMQ)]
-  Email[Resend]
-
-  Browser --> Web
-  Browser --> Proxy
-  Proxy --> API
-
-  API <--> DB
-  Worker <--> DB
-
-  DB --> Outbox[Transactional outbox]
-  Outbox --> Worker
-  Worker -->|Persistent publish + confirms| MQ
-  MQ -->|At-least-once delivery| Worker
-  Worker --> Email
-```
+**[Explore the detailed architecture →](docs/architecture.md)** — the complete booking-to-email flow, exchange and queue topology, failure recovery, implementation links and editable diagrams.
 
 Cloudflare Pages is the browser-facing origin and proxies `/api/*` to the API. This keeps authentication cookies first-party while allowing the web application and backend to run on separate providers.
 
